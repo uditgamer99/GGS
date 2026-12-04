@@ -138,5 +138,26 @@ class TestAssetScanner(unittest.TestCase):
         self.assertEqual(original_hash, new_hash)
 
 
+    def test_allows_incoming_folder(self):
+        allowed_root = self.root / "assets" / "incoming"
+        allowed_root.mkdir(parents=True)
+
+        with patch.object(scanner, "INCOMING_DIR", allowed_root):
+            result = scanner.validate_incoming_path(allowed_root)
+
+        self.assertEqual(result, allowed_root.resolve())
+
+    def test_rejects_folder_outside_incoming(self):
+        allowed_root = self.root / "assets" / "incoming"
+        forbidden_root = self.root / "tools"
+
+        allowed_root.mkdir(parents=True)
+        forbidden_root.mkdir(parents=True)
+
+        with patch.object(scanner, "INCOMING_DIR", allowed_root):
+            with self.assertRaises(ValueError):
+                scanner.validate_incoming_path(forbidden_root)
+
+
 if __name__ == "__main__":
     unittest.main()
