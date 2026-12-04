@@ -1,0 +1,128 @@
+import hashlib
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCANNER_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "tools"
+    / "asset_scanner.py"
+)
+
+SPEC = importlib.util.spec_from_file_location(
+    "asset_scanner", SCANNER_PATH
+)
+scanner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(scanner)
+
+
+class TestAssetScanner(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def create_file(self, name, content=b"test asset"):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        return path
+
+    def test_sha256_calculation(self):
+        path = self.create_file("sample.png", b"hello")
+        expected = hashlib.sha256(b"hello").hexdigest()
+
+        self.assertEqual(scanner.sha256_file(path), expected)
+
+    def test_asset_type_identification(self):
+        self.assertEqual(
+            scanner.ASSET_TYPES[".glb"], "3D model"
+        )
+        self.assertEqual(
+            scanner.ASSET_TYPES[".png"], "Texture / image"
+        )
+        self.assertEqual(
+            scanner.ASSET_TYPES[".wav"], "Audio"
+        )
+
+    def test_discovers_nested_files(self):
+        self.create_file("models/hero.glb")
+        self.create_file("textures/hero.png")
+
+        found = list(scanner.discover_files(self.root))
+        names = {path.name for path in found}
+
+        self.assertEqual(names, {"hero.glb", "hero.png"})
+
+    def test_scans_file_metadata(self):
+        self.create_file("models/hero.glb", b"model data")
+
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(len(assets), 1)
+        self.assertEqual(assets[0]["filename"], "hero.glb")
+        self.assertEqual(assets[0]["type"], "3D model")
+        self.assertEqual(assets[0]["size_bytes"], 10)
+        self.assertEqual(assets[0]["status"], "IDENTIFIED")
+
+    def test_unknown_extension_is_unsupported(self):
+        self.create_file("notes.xyz")
+
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(assets[0]["type"], "Unknown")
+        self.assertEqual(assets[0]["status"], "UNSUPPORTED")
+
+    def test_detects_duplicate_files(self):
+        self.create_file("models/hero.glb", b"same content")
+        self.create_file("backup/hero-copy.glb", b"same content")
+        self.create_file("models/enemy.glb", b"different content")
+
+        assets = scanner.scan_assets(self.root)
+        duplicate_count = scanner.mark_duplicates(assets)
+
+        self.assertEqual(duplicate_count, 2)
+
+        duplicates = [
+            asset for asset in assets if asset["duplicate"]
+        ]
+
+        self.assertEqual(len(duplicates), 2)
+        self.assertEqual(
+            duplicates[0]["duplicate_group"],
+            duplicates[1]["duplicate_group"],
+        )
+
+    def test_report_contains_summary(self):
+        self.create_file("models/hero.glb")
+
+        assets = scanner.scan_assets(self.root)
+        duplicate_count = scanner.mark_duplicates(assets)
+
+        report = scanner.build_report(
+            assets, "2026-12-04T00:00:00+00:00",
+            duplicate_count
+        )
+
+        self.assertIn("# GGS Asset Scan Report", report)
+        self.assertIn("hero.glb", report)
+        self.assertIn("Files found: 1", report)
+
+    def test_original_files_are_not_modified(self):
+        path = self.create_file("models/hero.glb", b"original data")
+        original_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+
+        scanner.scan_assets(self.root)
+
+        new_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+
+        self.assertEqual(original_hash, new_hash)
+
+
+if __name__ == "__main__":
+    unittest.main()
