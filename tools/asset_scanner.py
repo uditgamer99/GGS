@@ -64,7 +64,6 @@ def discover_files(root):
     ):
         current_path = Path(current_root)
 
-        # Do not enter symbolic-link directories.
         directories[:] = sorted(
             name for name in directories
             if not (current_path / name).is_symlink()
@@ -92,6 +91,13 @@ def scan_assets(root):
             extension = path.suffix.lower()
             asset_type = ASSET_TYPES.get(extension, "Unknown")
 
+            if file_size == 0:
+                status = "EMPTY"
+            elif asset_type == "Unknown":
+                status = "UNSUPPORTED"
+            else:
+                status = "IDENTIFIED"
+
             assets.append({
                 "path": path.relative_to(PROJECT_ROOT).as_posix(),
                 "filename": path.name,
@@ -99,10 +105,7 @@ def scan_assets(root):
                 "type": asset_type,
                 "size_bytes": file_size,
                 "sha256": file_hash,
-                "status": (
-                    "IDENTIFIED" if asset_type != "Unknown"
-                    else "UNSUPPORTED"
-                ),
+                "status": status,
             })
 
         except (OSError, ValueError) as error:
@@ -153,6 +156,9 @@ def build_report(assets, scanned_at, duplicate_count):
     unsupported = sum(
         asset["status"] == "UNSUPPORTED" for asset in assets
     )
+    empty = sum(
+        asset["status"] == "EMPTY" for asset in assets
+    )
     errors = sum(
         asset["status"] == "READ_ERROR" for asset in assets
     )
@@ -164,6 +170,7 @@ def build_report(assets, scanned_at, duplicate_count):
         f"- Files found: {len(assets)}",
         f"- Identified files: {identified}",
         f"- Unsupported files: {unsupported}",
+        f"- Empty files: {empty}",
         f"- Read errors: {errors}",
         f"- Files in duplicate groups: {duplicate_count}",
         "",
@@ -199,6 +206,7 @@ def build_report(assets, scanned_at, duplicate_count):
     ])
 
     return "\n".join(lines)
+
 
 def validate_incoming_path(path):
     """Allow scanning only inside assets/incoming."""
@@ -236,7 +244,6 @@ def main():
         parser.error(str(error))
 
     project_root = PROJECT_ROOT.resolve()
-
 
     scanned_at = datetime.now(timezone.utc).isoformat()
 
