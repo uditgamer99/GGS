@@ -3,7 +3,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
-
+from unittest.mock import patch
 
 SCANNER_PATH = (
     Path(__file__).resolve().parents[1]
@@ -21,8 +21,14 @@ SPEC.loader.exec_module(scanner)
 class TestAssetScanner(unittest.TestCase):
 
     def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp_dir.name)
+    self.temp_dir = tempfile.TemporaryDirectory()
+    self.root = Path(self.temp_dir.name)
+
+    self.project_root_patch = patch.object(
+        scanner, "PROJECT_ROOT", self.root
+    )
+    self.project_root_patch.start()
+    self.addCleanup(self.project_root_patch.stop)
 
     def tearDown(self):
         self.temp_dir.cleanup()
