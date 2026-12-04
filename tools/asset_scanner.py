@@ -200,6 +200,23 @@ def build_report(assets, scanned_at, duplicate_count):
 
     return "\n".join(lines)
 
+def validate_incoming_path(path):
+    """Allow scanning only inside assets/incoming."""
+    allowed_root = INCOMING_DIR.resolve()
+    root = path.resolve()
+
+    if not root.is_relative_to(allowed_root):
+        raise ValueError(
+            "Scanning is restricted to assets/incoming."
+        )
+
+    if not root.is_dir():
+        raise FileNotFoundError(
+            f"Incoming folder not found: {root}"
+        )
+
+    return root
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -213,15 +230,12 @@ def main():
     )
     args = parser.parse_args()
 
-    root = args.incoming.resolve()
-    project_root = PROJECT_ROOT.resolve()
+    try:
+    root = validate_incoming_path(args.incoming)
+except (ValueError, FileNotFoundError) as error:
+    parser.error(str(error))
 
-    # Keep scanning inside the project repository.
-    if not root.is_relative_to(project_root):
-        parser.error("Incoming folder must be inside the GGS repository.")
-
-    if not root.is_dir():
-        parser.error(f"Incoming folder not found: {root}")
+project_root = PROJECT_ROOT.resolve()
 
     scanned_at = datetime.now(timezone.utc).isoformat()
 
