@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+
 SCANNER_PATH = (
     Path(__file__).resolve().parents[1]
     / "tools"
@@ -21,14 +22,14 @@ SPEC.loader.exec_module(scanner)
 class TestAssetScanner(unittest.TestCase):
 
     def setUp(self):
-    self.temp_dir = tempfile.TemporaryDirectory()
-    self.root = Path(self.temp_dir.name)
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
 
-    self.project_root_patch = patch.object(
-        scanner, "PROJECT_ROOT", self.root
-    )
-    self.project_root_patch.start()
-    self.addCleanup(self.project_root_patch.stop)
+        self.project_root_patch = patch.object(
+            scanner, "PROJECT_ROOT", self.root
+        )
+        self.project_root_patch.start()
+        self.addCleanup(self.project_root_patch.stop)
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -111,7 +112,8 @@ class TestAssetScanner(unittest.TestCase):
         duplicate_count = scanner.mark_duplicates(assets)
 
         report = scanner.build_report(
-            assets, "2026-12-04T00:00:00+00:00",
+            assets,
+            "2026-12-04T00:00:00+00:00",
             duplicate_count
         )
 
@@ -120,12 +122,18 @@ class TestAssetScanner(unittest.TestCase):
         self.assertIn("Files found: 1", report)
 
     def test_original_files_are_not_modified(self):
-        path = self.create_file("models/hero.glb", b"original data")
-        original_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        path = self.create_file(
+            "models/hero.glb", b"original data"
+        )
+        original_hash = hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
 
         scanner.scan_assets(self.root)
 
-        new_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        new_hash = hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
 
         self.assertEqual(original_hash, new_hash)
 
