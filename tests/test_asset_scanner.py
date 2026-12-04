@@ -67,15 +67,21 @@ class TestAssetScanner(unittest.TestCase):
         self.assertEqual(names, {"hero.glb", "hero.png"})
 
     def test_scans_file_metadata(self):
-        self.create_file("models/hero.glb", b"model data")
+        self.create_file(
+            "models/hero.glb",
+            b"glTF" + b"\x00" * 8
+        )
 
         assets = scanner.scan_assets(self.root)
 
         self.assertEqual(len(assets), 1)
         self.assertEqual(assets[0]["filename"], "hero.glb")
         self.assertEqual(assets[0]["type"], "3D model")
-        self.assertEqual(assets[0]["size_bytes"], 10)
+        self.assertEqual(assets[0]["size_bytes"], 12)
         self.assertEqual(assets[0]["status"], "IDENTIFIED")
+        self.assertEqual(
+            assets[0]["signature_status"], "VALID"
+        )
 
     def test_unknown_extension_is_unsupported(self):
         self.create_file("notes.xyz")
@@ -106,7 +112,10 @@ class TestAssetScanner(unittest.TestCase):
         )
 
     def test_report_contains_summary(self):
-        self.create_file("models/hero.glb")
+        self.create_file(
+            "models/hero.glb",
+            b"glTF" + b"\x00" * 8
+        )
 
         assets = scanner.scan_assets(self.root)
         duplicate_count = scanner.mark_duplicates(assets)
@@ -137,7 +146,6 @@ class TestAssetScanner(unittest.TestCase):
 
         self.assertEqual(original_hash, new_hash)
 
-
     def test_allows_incoming_folder(self):
         allowed_root = self.root / "assets" / "incoming"
         allowed_root.mkdir(parents=True)
@@ -157,6 +165,7 @@ class TestAssetScanner(unittest.TestCase):
         with patch.object(scanner, "INCOMING_DIR", allowed_root):
             with self.assertRaises(ValueError):
                 scanner.validate_incoming_path(forbidden_root)
+
     def test_empty_file_is_flagged(self):
         self.create_file("models/empty.glb", b"")
 
@@ -178,6 +187,48 @@ class TestAssetScanner(unittest.TestCase):
         )
 
         self.assertIn("- Empty files: 1", report)
+
+    def test_valid_png_signature(self):
+        self.create_file(
+            "textures/test.png",
+            b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
+        )
+
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(
+            assets[0]["signature_status"], "VALID"
+        )
+        self.assertEqual(assets[0]["status"], "IDENTIFIED")
+
+    def test_invalid_png_signature(self):
+        self.create_file(
+            "textures/fake.png",
+            b"This is not a PNG file"
+        )
+
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(
+            assets[0]["signature_status"],
+            "SIGNATURE_MISMATCH"
+        )
+        self.assertEqual(
+            assets[0]["status"], "INVALID_SIGNATURE"
+        )
+
+    def test_unsupported_signature_check(self):
+        self.create_file(
+            "models/hero.obj",
+            b"v 0.0 0.0 0.0"
+        )
+
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(
+            assets[0]["signature_status"], "NOT_CHECKED"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
