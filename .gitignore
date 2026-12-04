@@ -1,0 +1,19 @@
+# Godot 4
+.godot/
+.import/
+*.translation
+export_presets.cfg
+*.tmp
+# Android / signing: NEVER commit
+*.keystore
+*.jks
+*.apk
+*.aab
+local.properties
+# Secrets
+.env
+*.key
+secrets*
+# OS
+.DS_Store
+Thumbs.db
