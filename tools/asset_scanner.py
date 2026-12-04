@@ -231,11 +231,12 @@ def main():
     args = parser.parse_args()
 
     try:
-    root = validate_incoming_path(args.incoming)
-except (ValueError, FileNotFoundError) as error:
-    parser.error(str(error))
+        root = validate_incoming_path(args.incoming)
+    except (ValueError, FileNotFoundError) as error:
+        parser.error(str(error))
 
-project_root = PROJECT_ROOT.resolve()
+    project_root = PROJECT_ROOT.resolve()
+
 
     scanned_at = datetime.now(timezone.utc).isoformat()
 
