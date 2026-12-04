@@ -1,0 +1,25 @@
+name: Unpack zip
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Path of zip in repo, e.g. ggs-commit1.zip"
+        required: true
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack
+        run: |
+          unzip -o "${{ inputs.zip_path }}" -d .
+          rm -f "${{ inputs.zip_path }}"
+      - name: Commit
+        run: |
+          git config user.name "ggs-bot"
+          git config user.email "ggs-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack ${{ inputs.zip_path }}" || echo "nothing to commit"
+          git push
