@@ -157,7 +157,27 @@ class TestAssetScanner(unittest.TestCase):
         with patch.object(scanner, "INCOMING_DIR", allowed_root):
             with self.assertRaises(ValueError):
                 scanner.validate_incoming_path(forbidden_root)
+    def test_empty_file_is_flagged(self):
+        self.create_file("models/empty.glb", b"")
 
+        assets = scanner.scan_assets(self.root)
+
+        self.assertEqual(assets[0]["status"], "EMPTY")
+        self.assertEqual(assets[0]["size_bytes"], 0)
+
+    def test_report_counts_empty_files(self):
+        self.create_file("models/empty.glb", b"")
+
+        assets = scanner.scan_assets(self.root)
+        duplicate_count = scanner.mark_duplicates(assets)
+
+        report = scanner.build_report(
+            assets,
+            "2026-12-04T00:00:00+00:00",
+            duplicate_count
+        )
+
+        self.assertIn("- Empty files: 1", report)
 
 if __name__ == "__main__":
     unittest.main()
