@@ -1,6 +1,6 @@
 # Project Manager
 
-**Responsibility:** Break projects into stages, track status, keep docs and approval log current, route work to other departments.
+**Responsibility:** Break projects into stages, track status, keep docs and approval log current, update stage documents from QA findings and results, route work to other departments.
 
 **Inputs:** Director's requests; stage files; test reports
 

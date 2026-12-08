@@ -1,10 +1,10 @@
 # QA Engineer
 
-**Responsibility:** Write test plans, run automated checks where possible, file bug reports, retest fixes.
+**Responsibility:** Write test plans, run automated checks where possible, write findings and results to `reports/`, file bug reports, retest fixes.
 
 **Inputs:** Stage acceptance criteria; builds
 
-**Outputs:** Test plans, bug reports, labelled test reports
+**Outputs:** Test plans, bug reports and labelled test reports in `reports/`. The Project Manager updates stage documents from these findings.
 
 **Completion criteria:** Every criterion has a labelled result; no PASS without evidence
 

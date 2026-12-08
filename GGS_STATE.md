@@ -1,14 +1,15 @@
 # GGS State
 
 **Project:** GGS (Good Game Studios)
-**Last updated:** 2026-12-05
-**Branch:** `main`
+**Last updated:** 2026-12-06
+**Branch:** `ggs-agent-integration-2026-12-05` (isolated integration worktree; original `main` remains untouched)
 **Purpose of this file:** persistent project memory for future OpenCode sessions.
 
 ## Verification and confidence
 
 - **Verified by direct inspection:** repository tree, README, roadmap, decisions, studio rules and testing policy, router skill and references, all 23 installed skill directories, all 11 studio agent cards, asset scanner source, test source, CI workflow, reports, and git status.
 - **Verified by execution (2026-12-05):** Python 3.14.10 was installed in Termux with `pkg install -y python`. `python3 -m py_compile tools/asset_scanner.py` succeeded; `python3 -m unittest discover -s tests -v` ran all 15 tests and reported `OK`. A CLI smoke run generated the JSON catalog and Markdown report; those generated artifacts were deleted afterwards because no real assets exist.
+- **Milestone 6 hardening (2026-12-06, local):** secret-read denies, the Project Manager approval-log `ask` rule, the safe Git diff wrapper, the five-agent diff allowlist changes, and the AGENTS.md agent/permission documentation were applied. `python3 -m unittest discover -s tests -v` ran 28 tests (15 scanner + 13 wrapper) and reported `OK`. Manual wrapper checks: a safe `--stat` exited 0; `--no-index`, `--output`, `-O`, `--ext-diff`, `--textconv`, and `--submodule=diff` were rejected with exit 2 and no output file. `opencode debug config` parsed the project config and `opencode debug agents` discovered all 11 custom agents with the expected modes and permission rules. This is a local `AUTO-PASS`; no CI log and no live agent permission prompt were exercised.
 - **Prior audit, not fully re-verified:** `reports/ggs-initial-audit.txt` is an uncommitted report from an earlier session. Its approximate router-catalog count is attributed below; it was not independently recounted in full.
 - **Status words:** `NOT TESTED` means no evidence exists. A file existing does not mean its feature works.
 
@@ -16,7 +17,7 @@
 
 ## 1. Project overview and purpose
 
-GGS is an AI-assisted, modular game-development studio. The Studio Director is human and supplies ideas, direction, assets, approval, and real device testing. AI "departments" are role instructions invoked on demand in chat sessions; they are not background services.
+GGS is an AI-assisted, modular game-development studio. The Studio Director is human and supplies ideas, direction, assets, approval, and real device testing. The 11 `studio/agents/` role cards define responsibilities. The 11 corresponding `.opencode/agents/` definitions make them callable through OpenCode when invoked; they are not background services.
 
 - **First engine:** Godot 4.x, GDScript, 3D, Android.
 - **First game:** Shadow Hunter (`projects/shadow-hunter/`).
@@ -24,7 +25,7 @@ GGS is an AI-assisted, modular game-development studio. The Studio Director is h
 - **Testing model:** evidence-based labels `AUTO`, `ENGINE`, `DEVICE`, and `AI-REVIEW`. `AI-REVIEW` is never a test. Default status is `NOT TESTED`.
 - **Repository goal:** a reusable studio layer (rules, agents, skills, router, asset library, scanner, reports) that supports building games one approved stage at a time.
 
-Honest limits from the README and studio rules: agents only act when invoked; AI cannot run Godot, build APKs, or play the game in chat; those happen in CI or on the Director's phone.
+Honest limits: agents only act when invoked. OpenCode can run permitted commands, including headless Godot checks if Godot is installed and available; Godot is not currently installed in this Termux environment. AI agents cannot independently observe gameplay or perform physical-device testing. Android builds and ENGINE/DEVICE verification still require the appropriate tools and Director involvement.
 
 ---
 
@@ -69,9 +70,11 @@ GGS/
 │   ├── library/                  Approved copies; empty except .gitkeep
 │   └── catalog/                  Catalog output; empty except .gitkeep
 ├── tools/
-│   └── asset_scanner.py          Scanner v0.1.0; repaired 2026-12-05
+│   ├── asset_scanner.py          Scanner v0.1.0; repaired 2026-12-05
+│   └── safe_git_diff.py          Safe repository diff wrapper for agents
 ├── tests/
-│   └── test_asset_scanner.py     15 unit tests
+│   ├── test_asset_scanner.py     15 unit tests
+│   └── test_safe_git_diff.py     13 wrapper safety tests
 ├── .github/workflows/
 │   └── tests.yml                 Runs Python unittest on push/PR/manual
 └── reports/
@@ -82,9 +85,9 @@ GGS/
 **Important absences (verified):**
 
 - No `project.godot` anywhere, so the Shadow Hunter Godot project does not exist yet.
-- No `AGENTS.md`, `opencode.json`/`opencode.jsonc`, or `.opencode/` directory, so the router and skills are not registered with the harness inside the repository.
+- Harness registration now exists in this integration worktree: root `AGENTS.md`, `opencode.json`, `.opencode/skills/ggs-router/SKILL.md`, and 11 `.opencode/agents/*.md` definitions. OpenCode config parsing and agent discovery have been verified.
 - No `LICENSE` or attribution file for the adapted skill library.
-- No `docs/VERSION-SUPPORT.md`, although the router and `engine-detection.md` mention it.
+- `docs/VERSION-SUPPORT.md` is present in this integration worktree.
 - No generated `assets/catalog/asset-catalog.json` or `reports/asset-scan-report.md`.
 - No scanned or approved assets yet.
 
@@ -143,7 +146,7 @@ There is no top-level `skills/README.md` index. `router/SKILL.md` is the only ro
 
 ## 4. Available studio agents and responsibilities
 
-All 11 agents are plain Markdown role cards in `studio/agents/`. They have `Responsibility`, `Inputs`, `Outputs`, `Completion criteria`, and `Limits`. They are **not callable OpenCode agents**: no YAML frontmatter, model/tool configuration, or harness registration exists in the repository.
+The 11 files in `studio/agents/` remain the human-readable role cards. The 11 matching definitions in `.opencode/agents/` provide OpenCode agent configuration, permissions, and invocation. Runtime discovery confirmed all 11 custom agents. The Project Manager is primary; the other roles are configured as subagents or primary agents according to their definitions.
 
 | Agent file | Responsibility |
 |---|---|
@@ -155,11 +158,11 @@ All 11 agents are plain Markdown role cards in `studio/agents/`. They have `Resp
 | `ui-ux-designer.md` | Design mobile-first UI: joystick, buttons, HUD, menus, touch targets |
 | `3d-asset-specialist.md` | Catalogue incoming assets, check compatibility, propose conversions |
 | `animator.md` | Review rigs/clips, map animations to gameplay states, plan AnimationTree setup |
-| `qa-engineer.md` | Write test plans, run automated checks where possible, file bugs, retest |
+| `qa-engineer.md` | Write test plans, run automated checks where possible, record findings/results in `reports/`, file bugs, retest |
 | `code-reviewer.md` | Review code; output is `AI-REVIEW` only, never a test |
-| `build-and-release-engineer.md` | Maintain CI, headless checks, Android export, versioning, tags, build reports |
+| `build-and-release-engineer.md` | Maintain CI, headless checks, Android export, versioning and build reports; propose release tags (the Director creates tags) |
 
-Every card has the same limit: acts only when invoked, cannot run Godot or test on a device, follows `studio/testing-policy.md`, and asks the Director before major decisions.
+Every card has the same limit: acts only when invoked and follows `studio/testing-policy.md`. No agent can independently observe the Godot editor or perform physical-device testing. The Build & Release Engineer and Lead Programmer may run headless Godot checks when Godot is installed and available. All agents ask the Director before major decisions.
 
 `router/agents/openai.yaml` and `skills/shared/create-game-assets/agents/openai.yaml` are OpenAI plugin-style metadata, not OpenCode agent definitions.
 
@@ -185,9 +188,9 @@ The three referenced files exist: `router/references/engine-detection.md`, `rout
 
 1. **Router catalog is much larger than the installed skills.** The prior audit in `reports/ggs-initial-audit.txt` counted roughly 79 named skills versus 23 present. That exact count was not independently re-run here. Verified examples of skills named by the router but absent from this repository include `godot-2d-movement`, `godot-tilemap`, `godot-gdscript-headless-testing`, `godot-multiplayer`, `godot-csharp`, `platformer`, `roguelike`, `procedural-gen`, `physics-tuning`, `dialogue-systems`, `ai-behavior-trees-utility-ai`, and all Unity/Unreal/web-engine skill sets.
 2. **Installed skills reference missing skills.** For example, `godot-gdscript-headless-testing` is referenced in 11 files under `skills/` but does not exist. This is a direct gap for the testing policy's `AUTO` evidence path.
-3. **No harness registration.** There is no `AGENTS.md`, OpenCode config, or `.opencode/` directory telling a session to load the router or skills. `opencode-install.sh` installs the OpenCode runtime binary; it does not install or register GGS skills.
-4. **Studio agents are documents, not callable agents.** There is no mapping from `studio/agents/*.md` to OpenCode agents/subagents and no dispatch convention.
-5. **Missing referenced version document.** `router/SKILL.md` and `router/references/engine-detection.md` mention `docs/VERSION-SUPPORT.md`, which does not exist.
+3. **Harness registration added in the integration worktree.** `AGENTS.md`, `opencode.json`, `.opencode/skills/ggs-router/SKILL.md`, and 11 `.opencode/agents/*.md` definitions are present. OpenCode config parsing and discovery of all 11 custom agents have been verified. `opencode-install.sh` installs the OpenCode runtime binary; it does not itself install or register GGS skills.
+4. **Studio role cards are mapped to callable OpenCode agents.** The role-card documents remain in `studio/agents/`; corresponding runtime definitions are in `.opencode/agents/`. Config parsing, discovery and permission-rule parsing were validated on 2026-12-06; end-to-end runtime enforcement still requires validation.
+5. **Version-support document added.** `docs/VERSION-SUPPORT.md` is present in this integration worktree.
 6. **No licence/attribution record.** The skills are described as adapted from `awesome-gamedev-agent-skills`, but there is no `LICENSE` or attribution file.
 7. **Documentation is stale.** `README.md` describes "Commit 1 ... docs and templates only", and `docs/roadmap.md` marks the asset scanner and CI as `NOT STARTED`, although scanner, tests, and CI files exist. The scanner was repaired on 2026-12-05 and its tests pass locally (see section 6).
 8. **CI does not validate the router or skill library.** The only workflow runs Python unit tests. It does not check skill existence, frontmatter, reference paths, or router-to-skill consistency.
@@ -223,7 +226,9 @@ The duplicated tail was deleted (251 lines removed), keeping the first complete 
 
 `tests/test_asset_scanner.py` contains **15 unit tests**. They cover SHA-256 calculation, asset-type identification, recursive discovery, metadata scanning, unsupported extensions, duplicate detection, report summary, original-file preservation, incoming-path validation (allow/reject), empty files, empty-file report counts, valid/invalid PNG signatures, and unsupported signature checks.
 
-**Status:** `AUTO-PASS` (local run, not CI) — on 2026-12-05, `python3 -m unittest discover -s tests -v` ran 15 tests in 0.043s and reported `OK`. Python was 3.14.10 (Termux). No CI log exists yet. A CLI smoke run also completed and produced `assets/catalog/asset-catalog.json` and `reports/asset-scan-report.md`; the artifacts were then deleted because the incoming folders hold only `.gitkeep` placeholders.
+`tests/test_safe_git_diff.py` adds **13 tests** for the safe diff wrapper. They cover ordinary diff arguments, rejection of arbitrary-read/write/external options, `--` pathspec handling, forced safety flags, normal stat and patch diffs, and rejection of `--no-index`, `--output`, `-O`, `--submodule=diff`, `diff.external`, `GIT_EXTERNAL_DIFF`, and textconv execution.
+
+**Status:** `AUTO-PASS` (local run, not CI) — on 2026-12-06, `python3 -m unittest discover -s tests -v` ran **28 tests** (15 scanner + 13 wrapper) and reported `OK`. The earlier 2026-12-05 scanner run reported 15/15 `OK`. Python was 3.14.10 (Termux). No CI log exists yet. A CLI smoke run also completed and produced `assets/catalog/asset-catalog.json` and `reports/asset-scan-report.md`; the artifacts were then deleted because the incoming folders hold only `.gitkeep` placeholders.
 
 ### CI
 
@@ -261,8 +266,9 @@ Verified as present:
 - 11 studio agent role cards.
 - 23 installed skills with supporting references/scripts, including 11 Godot skills, 10 shared disciplines, 1 genre, and 1 workflow.
 - Router skill plus its three reference files.
-- Asset scanner v0.1.0 source, repaired 2026-12-05; `py_compile` passes and all 15 unit tests pass locally.
-- 15-test unit suite (passes locally: 15/15) and a GitHub Actions workflow (written, but not verified green in CI).
+- Asset scanner v0.1.0 source, repaired 2026-12-05; `py_compile` passes and all 15 scanner tests pass locally.
+- Safe Git diff wrapper (`tools/safe_git_diff.py`) added 2026-12-06 for the five Git-inspecting agents.
+- 28-test unit suite (15 scanner + 13 safe-diff; passes locally 28/28) and a GitHub Actions workflow (written, but not verified green in CI).
 - Asset library folder structure and `.gitkeep` placeholders.
 - Prior repository audit and OpenCode capability note in `reports/` (untracked).
 - `.gitignore` covering Godot artifacts, Android signing files, secrets, and OS files.
@@ -280,12 +286,12 @@ Priority order:
 3. **Reconcile documentation with reality:** update `README.md`, `docs/roadmap.md`, and `assets/README.md` statuses after evidence exists.
 4. **Register the router and skills with the harness:** add an `AGENTS.md` and/or OpenCode configuration that instructs sessions to read `router/SKILL.md`, discover `skills/**`, and load only relevant skills.
 5. **Reconcile the router catalog with installed skills:** either prune unsupported engines/skills or add the missing skills. At minimum, add `godot-gdscript-headless-testing` (referenced 11 times) and a Godot 3D character-controller/action-combat path for Shadow Hunter.
-6. **Add `docs/VERSION-SUPPORT.md`** or remove the dangling references to it.
+6. **Review `docs/VERSION-SUPPORT.md`** for accuracy against the supported Godot versions and Android constraints.
 7. **Add a licence/attribution record** for the adapted skill library.
 8. **Add CI validation** for skill frontmatter, referenced paths, router-to-skill existence, and dangling cross-references.
 9. **Create the actual Godot project** at `projects/shadow-hunter/project.godot`, then add a headless import/script check to CI.
 10. **Build Shadow Hunter in stages**, one feature per stage, following the stage template and approval gate.
-11. **Wire studio agents into the harness** or document an explicit "load this role card" convention.
+11. **Further validate the studio-agent harness**, including permission boundaries, secret-read restrictions, and agent-specific command access.
 12. **Add the Android build pipeline** via GitHub Actions, keeping signing secrets in GitHub Secrets.
 13. **Complete roadmap step 0:** record the Godot 4 Android editor capabilities on the Director's actual phone. Currently `NOT STARTED`/`NOT TESTED`.
 
@@ -300,13 +306,14 @@ Priority order:
 - **No game code:** no scenes, scripts, stages, dungeon, boss, UI, or Android build exist.
 - **No assets:** asset folders are empty except `.gitkeep`; no catalog or scan report exists.
 - **Router/catalog mismatch:** many skills named by the router are absent; existing skills point to missing skills.
-- **No harness registration:** the router, skills, and studio agents are not automatically discoverable by OpenCode from this repo alone.
-- **Agents are prose only:** they cannot be invoked as OpenCode agents/subagents and cannot run Godot or device tests.
+- **Harness integration exists in the isolated integration worktree:** `AGENTS.md`, `opencode.json`, the GGS router skill, and 11 callable agent definitions are present. Config parsing and agent discovery passed; permission hardening was applied on 2026-12-06, while broader runtime validation remains in progress.
+- **Permission enforcement not live-tested:** the Milestone 6 allow/ask/deny rules parse in OpenCode, but actual approval prompts and command blocking were not exercised in live agent sessions.
+- **Godot/device limits:** headless Godot checks can run only when a supported Godot binary is installed and available. Godot is not installed in the current Termux environment, so headless checks are currently unavailable here. Godot editor observation and physical Android device testing always require the Director.
 - **Stale status docs:** README/roadmap/asset README do not match the scanner, tests, and CI files that exist.
 - **Missing version-support doc and licence/attribution.**
 - **CI scope is narrow:** only Python unit tests; no router/skill validation and no Godot checks.
-- **Platform limits:** AI cannot run Godot, export APKs, or play the game; real `ENGINE`/`DEVICE` testing requires the Director.
-- **Untracked files:** `GGS_STATE.md`, `opencode-install.sh`, and both reports are untracked; the scanner repair is also uncommitted. They are not part of the committed baseline.
+- **Platform limits:** agents cannot observe the Godot editor or play the game. Headless Godot checks and Android exports are possible only when the required tools are installed and a permitted command exists. Real `ENGINE`/`DEVICE` verification requires the Director.
+- **Integration worktree:** this work is on `ggs-agent-integration-2026-12-05`, created from `origin/main`. Harness files, restored reports, `docs/VERSION-SUPPORT.md`, and agent changes are currently uncommitted. Python cache directories were observed as untracked and should be ignored. No commit or push has been made.
 
 ---
 
@@ -362,7 +369,7 @@ Report line format:
 
 **Get CI green, then run a real asset scan.**
 
-The scanner repair is done locally (2026-12-05): the duplicate malformed block is removed, `py_compile` passes, and 15/15 tests pass. Remaining acceptance criteria:
+The scanner repair is done locally (2026-12-05): the duplicate malformed block is removed, `py_compile` passes, and the scanner tests pass 15/15 (full suite 28/28 on 2026-12-06). Remaining acceptance criteria:
 
 1. Observe a green CI run of `.github/workflows/tests.yml` and record the log link/output.
 2. Only then update `docs/roadmap.md`, `README.md`, and `assets/README.md` statuses; mark the scanner `AUTO-PASS` with evidence, not before.
