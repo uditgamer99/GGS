@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GGS Studio Dashboard</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>GGS Studio</h1>
+        <p class="subtitle">Good Game Studios — secure multi-agent runtime</p>
+      </div>
+      <div class="auth">
+        <input id="token" type="password" placeholder="Dashboard token" autocomplete="off" />
+        <button id="connect">Connect</button>
+        <button id="disconnect" class="ghost" hidden>Disconnect</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="login" class="card">
+        <h2>Authentication required</h2>
+        <p>
+          Enter the token printed by <code>ggs serve</code> (or the value of
+          <code>GGS_DASHBOARD_TOKEN</code>). The token stays in this browser tab's session storage.
+        </p>
+      </section>
+
+      <div id="dashboard" hidden>
+        <section class="grid">
+          <article class="card">
+            <h2>Studio health</h2>
+            <p id="health" class="badge"></p>
+            <ul id="health-reasons"></ul>
+          </article>
+          <article class="card">
+            <h2>Project</h2>
+            <dl id="project"></dl>
+          </article>
+          <article class="card">
+            <h2>Counts</h2>
+            <dl id="counts"></dl>
+          </article>
+        </section>
+
+        <section class="card">
+          <h2>Start a workflow</h2>
+          <form id="run-form">
+            <textarea id="request" rows="3" placeholder="Describe what the studio should build..." required></textarea>
+            <button type="submit">Run 9-stage workflow</button>
+          </form>
+          <p id="run-status" class="muted"></p>
+        </section>
+
+        <section class="card">
+          <h2>Pending approvals</h2>
+          <p class="muted">Only the Studio Director decides. Approval needs a human name; agents cannot self-approve.</p>
+          <ul id="approvals" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Workflows</h2>
+          <ul id="workflows" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Agents</h2>
+          <ul id="agents" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Recent security activity</h2>
+          <ul id="security" class="list"></ul>
+        </section>
+      </div>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

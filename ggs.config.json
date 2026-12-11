@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "projectName": "GGS",
+  "stateDir": ".ggs",
+  "reportsDir": "reports",
+  "providers": {
+    "default": "mock",
+    "fallbacks": []
+  },
+  "commands": {
+    "test": {
+      "node": {
+        "argv": ["npm", "test"],
+        "timeoutMs": 300000,
+        "description": "Node.js runtime, security and integration suite"
+      },
+      "python": {
+        "argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
+        "timeoutMs": 120000,
+        "description": "Existing asset scanner suite"
+      }
+    },
+    "typecheck": {
+      "argv": ["npm", "run", "typecheck", "--silent"],
+      "timeoutMs": 180000,
+      "description": "Strict TypeScript type check"
+    },
+    "build": {
+      "argv": ["npm", "run", "build", "--silent"],
+      "timeoutMs": 180000,
+      "description": "Compile the runtime to dist/"
+    }
+  },
+  "security": {
+    "interactive": false,
+    "maxToolIterations": 16,
+    "maxTaskAttempts": 2,
+    "maxFixCycles": 1,
+    "maxCommandTimeoutMs": 300000
+  },
+  "dashboard": {
+    "host": "127.0.0.1",
+    "port": 4173,
+    "tokenEnv": "GGS_DASHBOARD_TOKEN"
+  }
+}

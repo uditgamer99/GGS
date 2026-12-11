@@ -1,0 +1,32 @@
+{
+  "name": "ggs-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GGS - Good Game Studios: secure multi-agent development studio runtime",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "ggs": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "test:python": "python3 -m unittest discover -s tests -p \"test_*.py\" -v",
+    "ggs": "node src/cli.ts",
+    "demo": "node src/cli.ts demo",
+    "serve": "node src/cli.ts serve"
+  },
+  "keywords": [
+    "agents",
+    "orchestration",
+    "studio"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "5.9.3"
+  }
+}

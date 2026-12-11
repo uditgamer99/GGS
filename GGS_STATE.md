@@ -1,9 +1,54 @@
 # GGS State
 
 **Project:** GGS (Good Game Studios)
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-10
 **Branch:** `main`
 **Purpose of this file:** persistent project memory for future OpenCode sessions.
+
+## 0. Runtime update 2026-12-10 (authoritative)
+
+Sections 1–13 below describe the repository before the studio runtime existed. Where they conflict with this section, **this section wins**.
+
+### What was built and executed
+
+- A zero-runtime-dependency TypeScript/Node 24 runtime under `src/`, using native type-stripping and `node:test`.
+- 11 authoritative agent definitions (`src/agents/definitions.ts`) with permissions, tool allowlists, handoffs, failure behaviour and Director role cards attached as read-only context.
+- Security enforced in code, not prose:
+  - default-deny global ceiling ∩ per-agent allowlist; `fs.delete`, `shell.exec`, `git.write`, `external.access` excluded by default;
+  - workspace boundary, traversal/symlink-escape rejection;
+  - protected reads (secrets, keys, `.env*`, `.git/**`, `.ggs/security/**`) and protected writes (policy, agent cards, skills, router, assets, config, CI);
+  - shell-free allowlisted argv runner with timeout, credential-stripped env and exit-code evidence;
+  - write-before-inspection block, claimed-files-only writes;
+  - approval manager with non-interactive rejection, no agent/runtime approval, no self-approval, Director-only decisions;
+  - append-only redacted audit log.
+- Provider abstraction for OpenAI-compatible, Anthropic, Google and mock, with fallback chains, retry and usage tracking. Default is the deterministic `mock` provider, clearly disclosed in reports.
+- Full nine-stage engine: UNDERSTAND → PLAN → BUILD → INTEGRATE → TEST → REPORT → FIX → RETEST → APPROVAL, with plan validation, dependency ordering, per-file locks, quality gate, bounded fix/retest and evidence reports.
+- CLI, local HTTP API and dependency-free dashboard (bearer token required for every `/api/*` request).
+- Project inspection/memory under `.ggs/project/`, skill discovery and relevance selection over `skills/**/SKILL.md`, report generation under `reports/`.
+
+### Verification evidence (actually executed)
+
+- `npm run typecheck` (strict, `erasableSyntaxOnly`): PASS, no errors.
+- `npm test` (`node --test "tests/**/*.test.ts"`): **52 tests, 52 pass, 0 fail** across unit, security, integration, CLI and dashboard suites.
+- `npm run test:python` (`python3 -m unittest discover -s tests -p "test_*.py"`): **15 tests, OK**.
+- `node src/cli.ts demo`: nine stages passed with the mock provider; real file writes and real `node --test` executions; final status `AWAITING_APPROVAL` with a pending Director approval; the approval flow was then exercised with `ggs approve` and the workflow moved to `APPROVED`.
+- The E2E suite independently asserts real changed files, real `AUTO PASS` test evidence, report contents, persistence across engine instances, and honest `NOT TESTED`/failure behaviour when no suite is configured or evidence is missing.
+- No commit or push was performed. The working tree contains the new runtime plus docs/config updates only.
+
+### What remains unverified
+
+- No hosted-model workflow has been run (no real provider key used here). Provider integration is implemented but model quality/cost is unverified.
+- No Godot, Android, signing or device validation was performed by the runtime. Unit/workflow evidence cannot prove engine or device behaviour.
+- The existing Python asset scanner and its suite are preserved and pass, but no real asset catalogue artifacts are committed because no real assets exist.
+- Generated reports and `.ggs/` runtime state are local evidence, not release artifacts; `.ggs/` is git-ignored.
+
+### Next safe steps
+
+1. Optionally run one workflow with a hosted provider and a Director-supplied key (environment variable only).
+2. Validate generated game code in Godot/Android and record `ENGINE`/`DEVICE` evidence.
+3. Review the diff and explicitly authorize commit/push. Until then, nothing is committed.
+
+---
 
 ## Verification and confidence
 
